@@ -135,8 +135,10 @@ class Ble extends ChangeNotifier {
     _dev = d;
     _set(Phase.connecting);
     await _connSub?.cancel();
+    var wasConnected = false;   // el primer aviso es el estado actual (desconectado): no cuenta
     _connSub = d.connectionState.listen((s) {
-      if (s == BluetoothConnectionState.disconnected && _dev == d && phase != Phase.searching) {
+      if (s == BluetoothConnectionState.connected) wasConnected = true;
+      if (s == BluetoothConnectionState.disconnected && wasConnected && _dev == d && phase != Phase.searching) {
         _drop();
         _say('Pantalla desconectada');
         Future.delayed(const Duration(seconds: 2), _search);
@@ -145,13 +147,22 @@ class Ble extends ChangeNotifier {
     try {
       await d.connect(timeout: const Duration(seconds: 15), autoConnect: false, license: License.nonprofit);
       if (Platform.isAndroid) {
-        try {
-          await d.requestMtu(247);
-        } catch (_) {}
-        // La caracteristica de ajustes pide enlace cifrado: emparejar antes
+        // La caracteristica de ajustes pide enlace cifrado. La pantalla pide emparejar
+        // ella sola al conectar: se espera a que termine y solo se pide si no empieza.
         if (await d.bondState.first != BluetoothBondState.bonded) {
           try {
-            await d.createBond(timeout: 60);
+            final st = await d.bondState
+                .firstWhere((b) => b != BluetoothBondState.none)
+                .timeout(const Duration(seconds: 3));
+            if (st == BluetoothBondState.bonding) {
+              await d.bondState
+                  .firstWhere((b) => b != BluetoothBondState.bonding)
+                  .timeout(const Duration(seconds: 30));
+            }
+          } on TimeoutException {
+            try {
+              await d.createBond(timeout: 30);
+            } catch (_) {}
           } catch (_) {}
         }
       }
