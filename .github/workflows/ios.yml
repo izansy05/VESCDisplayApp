@@ -3,6 +3,8 @@ name: iOS
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-15
@@ -26,3 +28,10 @@ jobs:
         with:
           name: VESCDisplay-ipa
           path: VESCDisplay.ipa
+      - name: Publicar en Releases (se descarga desde el iPhone)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete app --yes --cleanup-tag || true
+          gh release create app VESCDisplay.ipa --target "$GITHUB_SHA" --latest             --title "VESC Display - ultima version"             --notes "Compilada del commit ${GITHUB_SHA::7}. Descargala desde el iPhone y abrela con AltStore (My Apps > +)."

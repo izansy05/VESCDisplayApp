@@ -18,8 +18,8 @@ No hace falta Mac. GitHub compila la app en un Mac en la nube con
 `.github/workflows/ios.yml` cada vez que se suben cambios:
 
 1. Sube esta carpeta a un repositorio de GitHub (puede ser privado).
-2. En la pestaña **Actions**, abre la última ejecución de **iOS**.
-3. Abajo, en **Artifacts**, descarga `VESCDisplay-ipa` (un .zip con `VESCDisplay.ipa`).
+2. Cuando acaba (5-10 min), el .ipa aparece en **Releases** del repositorio:
+   `https://github.com/izansy05/VESCDisplayApp/releases/latest`. Ábrelo desde el iPhone y descarga `VESCDisplay.ipa`.
 
 El .ipa va sin firmar: lo firma AltStore o SideStore con tu Apple ID al instalarlo.
 
