@@ -14,6 +14,7 @@ final nusService = Guid('6e400001-b5a3-f393-e0a9-e50e24dcca9e');
 final cfgService = Guid('7d2e0001-6f3a-4c1e-9b8a-56a1d3c0e001');
 final cfgRx = Guid('7d2e0002-6f3a-4c1e-9b8a-56a1d3c0e001');
 final cfgTx = Guid('7d2e0003-6f3a-4c1e-9b8a-56a1d3c0e001');
+final cfgOta = Guid('7d2e0004-6f3a-4c1e-9b8a-56a1d3c0e001');
 
 enum Phase { bluetoothOff, noPermission, searching, connecting, oldFirmware, needPin, ready }
 
@@ -29,7 +30,10 @@ class Ble extends ChangeNotifier {
   bool busy = false;
 
   BluetoothDevice? _dev;
-  BluetoothCharacteristic? _rx;
+  BluetoothCharacteristic? _rx, _ota;
+  String board = '';
+  bool updating = false;
+  final _waiters = <String, Completer<Json>>{};
   StreamSubscription? _notifySub, _connSub, _scanSub;
   final _buf = StringBuffer();
   String? _notice;
@@ -173,6 +177,7 @@ class Ble extends ChangeNotifier {
         return;
       }
       _rx = svc.characteristics.firstWhere((c) => c.uuid == cfgRx);
+      _ota = svc.characteristics.where((c) => c.uuid == cfgOta).firstOrNull;
       final tx = svc.characteristics.firstWhere((c) => c.uuid == cfgTx);
       await _notifySub?.cancel();
       _notifySub = tx.onValueReceived.listen(_onBytes);
@@ -188,6 +193,11 @@ class Ble extends ChangeNotifier {
   }
 
   void _drop() {
+    for (final w in _waiters.values) {
+      if (!w.isCompleted) w.completeError('desconectada');
+    }
+    _waiters.clear();
+    _ota = null;
     _notifySub?.cancel();
     _notifySub = null;
     _rx = null;
@@ -232,6 +242,8 @@ class Ble extends ChangeNotifier {
   }
 
   void _handle(Json m) {
+    final w = _waiters.remove(m['c']);
+    if (w != null && !w.isCompleted) w.complete(m);
     if (m['err'] == 'auth') {
       _set(Phase.needPin);
       return;
@@ -239,6 +251,7 @@ class Ble extends ChangeNotifier {
     switch (m['c']) {
       case 'hello':
         cfg.ver = '${m['ver'] ?? ''}';
+        board = '${m['board'] ?? ''}';
         if (m['auth'] == true) {
           _ready();
         } else if (_pin.isNotEmpty) {
@@ -366,4 +379,53 @@ class Ble extends ChangeNotifier {
   }
 
   void clear(String what) => _send({'c': 'clear', 'what': what});
+
+  // ───── Actualizar la pantalla ─────
+  bool get canUpdateDisplay => _ota != null && board.isNotEmpty;
+
+  Future<Json> _ask(Json m, {Duration timeout = const Duration(seconds: 10)}) {
+    final c = Completer<Json>();
+    _waiters[m['c'] as String] = c;
+    _send(m);
+    return c.future.timeout(timeout);
+  }
+
+  /// Manda el firmware por Bluetooth. Devuelve null si fue bien o el motivo del fallo.
+  Future<String?> updateDisplay(Uint8List bin, String md5, void Function(double) progress) async {
+    final ota = _ota;
+    if (ota == null) return 'Esta pantalla no admite actualizar por Bluetooth. Súbele una vez el firmware por USB.';
+    updating = true;
+    notifyListeners();
+    final hadLive = _wantLive;
+    try {
+      if (hadLive) _send({'c': 'live', 'on': false});
+      final r = await _ask({'c': 'ota', 'board': board, 'size': bin.length, 'md5': md5});
+      if (r['ok'] != true) {
+        return switch (r['err']) {
+          'moving' => 'Para el patinete antes de actualizar.',
+          'board' => 'Este firmware no es para esta pantalla.',
+          'space' => 'La pantalla no tiene sitio para la actualización. Súbele una vez el firmware por USB.',
+          _ => 'La pantalla no aceptó la actualización (${r['err']}).',
+        };
+      }
+      final chunk = ((_dev?.mtuNow ?? 23) - 3).clamp(20, 512);
+      for (var i = 0; i < bin.length; i += chunk) {
+        if (_ota == null) return 'Se perdió la conexión. La pantalla sigue con la versión anterior.';
+        await ota.write(bin.sublist(i, (i + chunk).clamp(0, bin.length)), withoutResponse: false, timeout: 15);
+        progress((i + chunk).clamp(0, bin.length) / bin.length);
+      }
+      final e = await _ask({'c': 'ota_end'}, timeout: const Duration(seconds: 30));
+      if (e['ok'] != true) return 'El archivo llegó mal (${e['err']}). La pantalla sigue con la versión anterior.';
+      return null;
+    } catch (e) {
+      try {
+        _send({'c': 'ota_abort'});
+      } catch (_) {}
+      return 'Se cortó la actualización. La pantalla sigue con la versión anterior.';
+    } finally {
+      updating = false;
+      if (hadLive && phase == Phase.ready) _send({'c': 'live', 'on': true});
+      notifyListeners();
+    }
+  }
 }

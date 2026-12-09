@@ -3,6 +3,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'ble.dart';
 import 'pages.dart';
+import 'updates.dart';
 
 const teal = Color(0xFF4DD4D4);
 const orange = Color(0xFFFFAA00);
@@ -13,12 +14,14 @@ const card = Color(0xFF0E1D1D);
 const modeColors = [green, teal, red];
 
 final ble = Ble();
+final updates = Updates();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('es_ES');
   runApp(const VescApp());
   ble.start();
+  updates.check();
 }
 
 class VescApp extends StatelessWidget {
@@ -75,7 +78,7 @@ class _RootState extends State<Root> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: ble,
+      listenable: Listenable.merge([ble, updates]),
       builder: (context, _) {
         if (ble.phase == Phase.needPin) return const PinPage();
         if (ble.phase != Phase.ready) return const ConnectPage();
@@ -85,11 +88,15 @@ class _RootState extends State<Root> {
           bottomNavigationBar: NavigationBar(
             selectedIndex: tab,
             onDestinationSelected: (i) => setState(() => tab = i),
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.speed), label: 'En vivo'),
-              NavigationDestination(icon: Icon(Icons.settings), label: 'Ajustes'),
-              NavigationDestination(icon: Icon(Icons.flag), label: 'Modos'),
-              NavigationDestination(icon: Icon(Icons.history), label: 'Historial'),
+            destinations: [
+              const NavigationDestination(icon: Icon(Icons.speed), label: 'En vivo'),
+              NavigationDestination(
+                  icon: Badge(
+                      isLabelVisible: updates.appUpdate || updates.displayUpdate(ble.board, ble.cfg.ver) != null,
+                      child: const Icon(Icons.settings)),
+                  label: 'Ajustes'),
+              const NavigationDestination(icon: Icon(Icons.flag), label: 'Modos'),
+              const NavigationDestination(icon: Icon(Icons.history), label: 'Historial'),
             ],
           ),
         );
