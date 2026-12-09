@@ -1,0 +1,28 @@
+# Compila la app en un Mac de GitHub y deja el .ipa (sin firmar) para instalarlo con AltStore o SideStore.
+name: iOS
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generar el proyecto de Xcode
+        run: brew install xcodegen && xcodegen generate
+      - name: Compilar
+        run: |
+          xcodebuild -project VESCDisplay.xcodeproj -scheme VESCDisplay -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/App.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > build.log 2>&1 \
+            || { grep -E "error:" build.log | sort -u | head -60; tail -n 25 build.log; exit 1; }
+          grep -E "warning:.*\.swift" build.log | sort -u | head -30 || true
+      - name: Empaquetar el .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/App.xcarchive/Products/Applications/VESCDisplay.app Payload/
+          zip -qr VESCDisplay.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VESCDisplay-ipa
+          path: VESCDisplay.ipa
