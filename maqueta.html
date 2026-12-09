@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>App VESC Display (maqueta)</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css"><style>body{margin:0;padding:20px 8px;background:#e9e9ec;font-family:system-ui,sans-serif}:root{--bg-neutral:#e9e9ec;--border-strong:#999;--text-secondary:#555}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}</style></head><body><h2 class="sr-only">Maqueta de la app VESC Display para iPhone con cuatro pestañas: en vivo, ajustes, modos e historial.</h2>
+<style>
+.ph{width:300px;margin:0 auto;background:#000;border-radius:40px;padding:10px;border:0.5px solid var(--border-strong)}
+.sc{background:#0b0b0c;border-radius:31px;height:600px;display:flex;flex-direction:column;overflow:hidden;color:#f2f2f2;font-family:-apple-system,system-ui,sans-serif}
+.bd{flex:1;overflow:hidden;padding:0 14px}
+.tt{font-size:26px;font-weight:500;margin:6px 0 10px}
+.tb{display:flex;border-top:0.5px solid #2a2a2a;background:#121212;padding:6px 0 14px}
+.tb button{flex:1;background:none;border:0;color:#8a8a8a;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;border-radius:0}
+.tb button.on{color:#4dd4d4}
+.tl{background:#1c1c1e;border-radius:12px;padding:9px 11px}
+.lb{font-size:11px;color:#9a9a9a}
+.vv{font-size:21px;font-weight:500}
+.u{font-size:11px;color:#9a9a9a;margin-left:3px}
+.gr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sec{font-size:11px;color:#9a9a9a;margin:12px 4px 5px}
+.grp{background:#1c1c1e;border-radius:10px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;font-size:13px;border-bottom:0.5px solid #2c2c2e}
+.row:last-child{border-bottom:0}
+.st{display:flex;border:0.5px solid #3a3a3c;border-radius:7px;font-size:14px}
+.st span{padding:1px 9px}
+.st span+span{border-left:0.5px solid #3a3a3c}
+.mb{flex:1;text-align:center;padding:9px 0;border-radius:10px;font-size:13px;font-weight:500;background:#1c1c1e;color:#8a8a8a}
+.tg{width:38px;height:22px;border-radius:11px;background:#34c759;position:relative}
+.tg::after{content:"";position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff}
+.tg.off{background:#3a3a3c}.tg.off::after{left:2px;right:auto}
+.ac{color:#4dd4d4}
+</style>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:16px 0">
+<div class="ph"><div class="sc">
+<div style="display:flex;justify-content:space-between;padding:12px 24px 4px;font-size:13px;font-weight:500"><span>18:42</span><span><i class="ti ti-wifi" aria-hidden="true"></i> <i class="ti ti-battery-3" aria-hidden="true"></i></span></div>
+<div class="bd" id="bd"></div>
+<div class="tb" id="tb">
+<button data-k="live" class="on"><i class="ti ti-gauge" style="font-size:20px" aria-hidden="true"></i>En vivo</button>
+<button data-k="set"><i class="ti ti-settings" style="font-size:20px" aria-hidden="true"></i>Ajustes</button>
+<button data-k="mod"><i class="ti ti-flag" style="font-size:20px" aria-hidden="true"></i>Modos</button>
+<button data-k="his"><i class="ti ti-history" style="font-size:20px" aria-hidden="true"></i>Historial</button>
+</div></div></div>
+<p style="text-align:center;font-size:12px;color:var(--text-secondary);margin:10px 0 0">Maqueta con valores de ejemplo</p>
+</div>
+<script>
+const st=v=>`<span class="st"><span>−</span><span>+</span></span>`;
+const row=(a,b)=>`<div class="row"><span>${a}</span>${b}</div>`;
+const S={
+live:`<div class="tt">En vivo</div>
+<div style="position:relative;width:180px;height:160px;margin:0 auto">
+<svg viewBox="0 0 180 180" width="180" height="180" style="position:absolute;top:-6px;left:0"><path d="M38 142 A72 72 0 1 1 142 142" fill="none" stroke="#2a2a2a" stroke-width="12" stroke-linecap="round"/><path d="M38 142 A72 72 0 0 1 90 18" fill="none" stroke="#4dd4d4" stroke-width="12" stroke-linecap="round"/></svg>
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:8px"><div style="font-size:52px;font-weight:500;line-height:1">32</div><div class="lb">km/h</div><div style="color:#ffaa00;font-size:13px;font-weight:500;margin-top:3px">2.4 kW</div></div></div>
+<div style="display:flex;gap:6px;margin:6px 0 10px"><div class="mb">ECO</div><div class="mb" style="color:#4dd4d4;background:#123030;outline:2px solid #4dd4d4">NORMAL</div><div class="mb">RACE</div></div>
+<div class="gr">
+<div class="tl"><div class="lb">Batería</div><span class="vv" style="color:#5ab45a">78</span><span class="u">%</span><div class="lb">52.4 V</div></div>
+<div class="tl"><div class="lb">Autonomía</div><span class="vv">31.0</span><span class="u">km</span><div class="lb">18.0 Wh/km</div></div>
+<div class="tl"><div class="lb">Motor</div><span class="vv">54</span><span class="u">°C</span></div>
+<div class="tl"><div class="lb">Controlador</div><span class="vv">41</span><span class="u">°C</span></div>
+<div class="tl"><div class="lb">Viaje</div><span class="vv">12.40</span><span class="u">km</span></div>
+<div class="tl"><div class="lb">Cuentakilómetros</div><span class="vv">1284.0</span><span class="u">km</span></div></div>
+<div style="font-size:11px;color:#9a9a9a;margin-top:8px;text-align:center"><span style="color:#5ab45a">●</span> VESC conectado (2) &nbsp; <span style="color:#5ab45a">●</span> Wi-Fi</div>`,
+set:`<div class="tt">Ajustes</div><div class="sec">PATINETE</div><div class="grp">
+${row("Pares de polos: 15",st())}${row('Rueda: 10.0"',st())}${row("Celdas en serie: 13S",st())}${row("Capacidad: 20 Ah",st())}</div>
+<div class="sec">&nbsp;</div><div class="grp">${row("Conexión con el VESC",'<span style="color:#9a9a9a">UART</span>')}${row("Bloqueo al encender",'<span class="tg"></span>')}</div>
+<div class="grp" style="margin-top:10px"><div class="row" style="justify-content:center"><span class="ac">Guardar en la pantalla</span></div></div>
+<div class="sec">PIN</div><div class="grp">${row('<span style="color:#666">PIN nuevo (4 cifras)</span>',"")}${row('<span class="ac">Cambiar PIN</span>',"")}</div>
+<div class="sec">WI-FI 1</div><div class="grp">${row("iPhone de Izan","")}${row('<span style="color:#666">Contraseña</span>',"")}</div>`,
+mod:`<div class="tt">Modos</div><div class="grp">${row("Enviar los límites al VESC",'<span class="tg off"></span>')}</div>
+${[["ECO","#5ab45a","25 km/h",15,30],["NORMAL","#4dd4d4","40 km/h",30,60],["RACE","#ff4444","sin límite",50,100]].map(m=>`<div class="sec" style="color:${m[1]};font-weight:500;font-size:13px">${m[0]}</div><div class="grp">${row(`Velocidad máxima: <b>${m[2]}</b>`,st())}${row(`Batería: <b>${m[3]} A</b>`,st())}${row(`Motor: <b>${m[4]} A</b>`,st())}</div>`).join("")}`,
+his:`<div class="tt">Historial</div><div class="sec">RÉCORDS</div><div class="grp">${row("0-30 km/h",'<span style="color:#9a9a9a">2.84 s</span>')}${row("0-50 km/h",'<span style="color:#9a9a9a">5.61 s</span>')}${row("Velocidad máxima",'<span style="color:#9a9a9a">61.2 km/h</span>')}</div>
+<div class="sec">VIAJES</div><div class="grp">${[["8 dic 2026, 18:10","12.40"],["7 dic 2026, 21:32","6.85"]].map(r=>`<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><b>${r[0]}</b><b class="ac">${r[1]} km</b></div><div class="lb" style="margin-top:2px">38 min · máx 52.3 km/h · 18 Wh/km</div></div>`).join("")}</div>
+<div class="sec">FALLOS DEL VESC</div><div class="grp"><div class="row" style="display:block"><b style="color:#ff4444">UNDER_VOLTAGE</b> <span class="lb">×3</span><div class="lb" style="margin-top:2px">6 dic 2026, 22:05 · 1271.6 km · VESC 1</div></div></div>`};
+const bd=document.getElementById("bd"),tb=document.getElementById("tb");
+function show(k){bd.innerHTML=S[k];for(const b of tb.children)b.classList.toggle("on",b.dataset.k===k)}
+tb.addEventListener("click",e=>{const b=e.target.closest("button");if(b)show(b.dataset.k)});
+show("live");
+</script></body></html>
