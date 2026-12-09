@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "es.vescdisplay.vesc_display"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
