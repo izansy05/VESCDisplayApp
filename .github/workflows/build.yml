@@ -3,6 +3,7 @@ name: Compilar app
 on:
   push:
     branches: [main]
+    paths-ignore: ['firmware/**', 'LEEME.md']
   workflow_dispatch:
 
 permissions:
@@ -25,11 +26,13 @@ jobs:
       - name: flutter build apk
         run: |
           set -o pipefail
-          flutter build apk --release 2>&1 | tee build.log || {
+          flutter build apk --release --build-number=${{ github.run_number }} 2>&1 | tee build.log || {
             grep -iE -A3 "error|what went wrong|exception|failed|requires" build.log | head -30 | while read -r l; do echo "::error::$l"; done
             tail -15 build.log | while read -r l; do echo "::error::$l"; done
             exit 1; }
-      - run: cp build/app/outputs/flutter-apk/app-release.apk VESCDisplay.apk
+      - run: |
+          cp build/app/outputs/flutter-apk/app-release.apk VESCDisplay.apk
+          echo '{"build": ${{ github.run_number }}}' > app.json
       - uses: actions/upload-artifact@v4
         with:
           name: VESCDisplay-android
@@ -39,7 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view app >/dev/null 2>&1 || gh release create app --title "App" --notes "Última versión de la app"
-          gh release upload app VESCDisplay.apk --clobber
+          gh release upload app VESCDisplay.apk app.json --clobber
 
   ios:
     runs-on: macos-15
@@ -50,7 +53,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build ios --release --no-codesign
+      - run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
       - run: |
           mkdir Payload
           cp -R build/ios/iphoneos/Runner.app Payload/

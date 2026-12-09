@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'ble.dart';
 import 'main.dart';
 import 'model.dart';
+import 'updates.dart';
 
 // ───────────── Buscando / conectando ─────────────
 class ConnectPage extends StatelessWidget {
@@ -274,6 +275,7 @@ class _SettingsPageState extends State<SettingsPage> {
       padding: const EdgeInsets.all(16),
       children: [
         const Text('Ajustes', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+        const UpdatesCard(),
         _head('Patinete'),
         Card(
           child: Column(children: [
@@ -586,4 +588,101 @@ class _HistoryPageState extends State<HistoryPage> {
         },
         child: Text(label),
       );
+}
+
+// ───────────── Actualizaciones (app y pantalla) ─────────────
+class UpdatesCard extends StatelessWidget {
+  const UpdatesCard({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final fw = updates.displayUpdate(ble.board, ble.cfg.ver);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _head('Actualizaciones'),
+      Card(
+        child: Column(children: [
+          ListTile(
+            leading: const Icon(Icons.phone_android),
+            title: const Text('App'),
+            subtitle: Text(updates.appUpdate ? 'Hay una versión nueva' : 'Al día${updates.appVersion.isEmpty ? '' : ' (${updates.appVersion}+${updates.appBuild})'}'),
+            trailing: updates.appUpdate
+                ? FilledButton(onPressed: updates.openAppDownload, child: const Text('Actualizar'))
+                : null,
+          ),
+          ListTile(
+            leading: const Icon(Icons.developer_board),
+            title: const Text('Pantalla'),
+            subtitle: Text(fw != null
+                ? 'v${ble.cfg.ver} → v${fw.ver} disponible'
+                : 'v${ble.cfg.ver}${updates.checked ? ' · al día' : ''}'),
+            trailing: fw != null
+                ? FilledButton(onPressed: ble.updating ? null : () => _updateDisplay(context, fw), child: const Text('Actualizar'))
+                : IconButton(icon: const Icon(Icons.refresh), onPressed: updates.check),
+          ),
+        ]),
+      ),
+      if (fw != null && !ble.canUpdateDisplay)
+        _foot('Esta pantalla todavía no se puede actualizar por Bluetooth: súbele una vez el firmware por USB.'),
+    ]);
+  }
+
+  Future<void> _updateDisplay(BuildContext context, FwInfo fw) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Actualizar la pantalla a v${fw.ver}'),
+        content: const Text('Con el patinete parado y el móvil cerca. Tarda 1-3 minutos y al acabar la pantalla se reinicia.\n\n'
+            'Si se corta, la pantalla sigue con la versión que tiene ahora.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Actualizar')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final progress = ValueNotifier<double?>(null);
+    final status = ValueNotifier('Descargando…');
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          title: const Text('Actualizando la pantalla'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            ValueListenableBuilder(valueListenable: status, builder: (_, s, __) => Text(s)),
+            const SizedBox(height: 16),
+            ValueListenableBuilder(
+                valueListenable: progress,
+                builder: (_, p, __) => Column(children: [
+                      LinearProgressIndicator(value: p),
+                      if (p != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${(p * 100).round()} %')),
+                    ])),
+          ]),
+        ),
+      ),
+    );
+    String? err;
+    try {
+      final bin = await updates.download(fw);
+      if (bin == null) {
+        err = 'No se pudo descargar la actualización. Revisa la conexión a internet.';
+      } else {
+        status.value = 'Enviando a la pantalla… No cierres la app.';
+        progress.value = 0;
+        err = await ble.updateDisplay(bin, fw.md5, (p) => progress.value = p);
+      }
+    } catch (_) {
+      err = 'No se pudo descargar la actualización. Revisa la conexión a internet.';
+    }
+    if (!context.mounted) return;
+    Navigator.of(context, rootNavigator: true).pop();
+    showDialog(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(err == null ? 'Pantalla actualizada' : 'No se pudo actualizar'),
+        content: Text(err ?? 'La pantalla se está reiniciando con la v${fw.ver}. La app se reconecta sola.'),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Vale'))],
+      ),
+    );
+  }
 }
