@@ -392,6 +392,44 @@ class Ble extends ChangeNotifier {
 
   void clear(String what) => _send({'c': 'clear', 'what': what});
 
+  // ───── Imagen de arranque ─────
+  /// Manda una imagen 480x320 en RGB565 (big-endian). Devuelve null si fue bien.
+  Future<String?> sendBootImage(Uint8List rgb565, void Function(double) progress) async {
+    final ota = _ota;
+    if (ota == null) return 'Esta pantalla necesita el firmware 1.6 o más nuevo.';
+    updating = true;
+    notifyListeners();
+    final hadLive = _wantLive;
+    try {
+      if (hadLive) _send({'c': 'live', 'on': false});
+      final r = await _ask({'c': 'img_begin', 'size': rgb565.length});
+      if (r['ok'] != true) return 'La pantalla no aceptó la imagen (${r['err']}). Actualiza la pantalla.';
+      final chunk = ((_dev?.mtuNow ?? 23) - 3).clamp(20, 512);
+      for (var i = 0; i < rgb565.length; i += chunk) {
+        if (_ota == null) return 'Se perdió la conexión.';
+        await ota.write(rgb565.sublist(i, (i + chunk).clamp(0, rgb565.length)), withoutResponse: false, timeout: 15);
+        progress((i + chunk).clamp(0, rgb565.length) / rgb565.length);
+      }
+      final e = await _ask({'c': 'img_end'}, timeout: const Duration(seconds: 15));
+      return e['ok'] == true ? null : 'La imagen llegó mal. Prueba otra vez.';
+    } catch (_) {
+      return 'Se cortó el envío. Prueba otra vez.';
+    } finally {
+      updating = false;
+      if (hadLive && phase == Phase.ready) _send({'c': 'live', 'on': true});
+      notifyListeners();
+    }
+  }
+
+  Future<bool> resetBootImage() async {
+    try {
+      final r = await _ask({'c': 'img_reset'});
+      return r['ok'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // ───── Actualizar la pantalla ─────
   bool get canUpdateDisplay => _ota != null && board.isNotEmpty;
 

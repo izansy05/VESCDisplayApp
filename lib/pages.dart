@@ -8,6 +8,8 @@ import 'main.dart';
 import 'model.dart';
 import 'updates.dart';
 import 'favorites.dart';
+import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart';
 import 'dart:io' show Platform;
 
 // ───────────── Buscando / conectando ─────────────
@@ -279,6 +281,7 @@ class _SettingsPageState extends State<SettingsPage> {
         const Text('Ajustes', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
         const UpdatesCard(),
         const FavoritesCard(),
+        const BootImageCard(),
         _head('Patinete'),
         Card(
           child: Column(children: [
@@ -739,5 +742,97 @@ class FavoritesCard extends StatelessWidget {
       _foot('Hasta $favMax. En la pantalla sale la página CONTACTS: toca un nombre y vuelve a tocarlo para llamar. '
           'A la pantalla solo van los nombres; los números se quedan en el móvil.'),
     ]);
+  }
+}
+
+// ───────────── Imagen de arranque de la pantalla ─────────────
+class BootImageCard extends StatelessWidget {
+  const BootImageCard({super.key});
+
+  /// Recorta al centro a 3:2, la deja en 480x320 y la pasa a RGB565 (big-endian)
+  static Uint8List toRgb565(Uint8List file) {
+    var im = img.decodeImage(file)!;
+    im = img.bakeOrientation(im);
+    const w = 480, h = 320;
+    if (im.width * h > im.height * w) {
+      final nw = im.height * w ~/ h;
+      im = img.copyCrop(im, x: (im.width - nw) ~/ 2, y: 0, width: nw, height: im.height);
+    } else {
+      final nh = im.width * h ~/ w;
+      im = img.copyCrop(im, x: 0, y: (im.height - nh) ~/ 2, width: im.width, height: nh);
+    }
+    im = img.copyResize(im, width: w, height: h, interpolation: img.Interpolation.average);
+    final out = Uint8List(w * h * 2);
+    var i = 0;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final p = im.getPixel(x, y);
+        final v = ((p.r.toInt() & 0xF8) << 8) | ((p.g.toInt() & 0xFC) << 3) | (p.b.toInt() >> 3);
+        out[i++] = v >> 8;
+        out[i++] = v & 0xFF;
+      }
+    }
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    void say(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _head('Imagen al encender'),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Wrap(spacing: 10, runSpacing: 6, children: [
+            FilledButton.icon(
+              onPressed: ble.updating ? null : () => _change(context),
+              icon: const Icon(Icons.image),
+              label: const Text('Cambiar imagen'),
+            ),
+            OutlinedButton(
+              onPressed: ble.updating
+                  ? null
+                  : () async => say(await ble.resetBootImage() ? 'Vuelve la imagen por defecto' : 'No se pudo'),
+              child: const Text('Por defecto'),
+            ),
+          ]),
+        ),
+      ),
+      _foot('Se recorta al centro en horizontal (480 × 320). Se ve al encender la próxima vez.'),
+    ]);
+  }
+
+  Future<void> _change(BuildContext context) async {
+    final x = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (x == null || !context.mounted) return;
+    final progress = ValueNotifier<double?>(null);
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          title: const Text('Enviando la imagen'),
+          content: ValueListenableBuilder(
+              valueListenable: progress,
+              builder: (_, p, __) => Column(mainAxisSize: MainAxisSize.min, children: [
+                    LinearProgressIndicator(value: p),
+                    if (p != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${(p * 100).round()} %')),
+                  ])),
+        ),
+      ),
+    );
+    String? err;
+    try {
+      final data = toRgb565(await x.readAsBytes());
+      progress.value = 0;
+      err = await ble.sendBootImage(data, (p) => progress.value = p);
+    } catch (_) {
+      err = 'No se pudo leer la imagen.';
+    }
+    if (!context.mounted) return;
+    Navigator.of(context, rootNavigator: true).pop();
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(err ?? 'Imagen guardada. Se verá la próxima vez que enciendas.')));
   }
 }
