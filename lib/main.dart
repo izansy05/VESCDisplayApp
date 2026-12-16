@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'ble.dart';
+import 'favorites.dart';
 import 'pages.dart';
 import 'updates.dart';
 
@@ -15,10 +16,15 @@ const modeColors = [green, teal, red];
 
 final ble = Ble();
 final updates = Updates();
+final favorites = Favorites();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('es_ES');
+  await favorites.load();
+  ble.favNames = () => favorites.names;
+  ble.onCall = favorites.call;
+  favorites.addListener(ble.sendFavs);
   runApp(const VescApp());
   ble.start();
   updates.check();
@@ -78,7 +84,7 @@ class _RootState extends State<Root> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([ble, updates]),
+      listenable: Listenable.merge([ble, updates, favorites]),
       builder: (context, _) {
         if (ble.phase == Phase.needPin) return const PinPage();
         if (ble.phase != Phase.ready) return const ConnectPage();

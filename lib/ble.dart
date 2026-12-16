@@ -33,6 +33,9 @@ class Ble extends ChangeNotifier {
   BluetoothCharacteristic? _rx, _ota;
   String board = '';
   bool updating = false;
+  // Favoritos: nombres para la pantalla y llamada cuando la pantalla lo pide
+  List<String> Function()? favNames;
+  Future<String?> Function(int)? onCall;
   final _waiters = <String, Completer<Json>>{};
   StreamSubscription? _notifySub, _connSub, _scanSub;
   final _buf = StringBuffer();
@@ -312,6 +315,9 @@ class Ble extends ChangeNotifier {
         final f = m['f'];
         faults = f is List ? f.whereType<List>().map(Fault.new).toList() : [];
         notifyListeners();
+      case 'call':
+        final i = m['i'];
+        if (i is num && onCall != null) onCall!(i.toInt()).then((r) { if (r != null) _say(r); });
       case 'clear':
         loadHistory();
     }
@@ -329,6 +335,12 @@ class Ble extends ChangeNotifier {
     _set(Phase.ready);
     _send({'c': 'get'});
     if (_wantLive) _send({'c': 'live', 'on': true});
+    sendFavs();
+  }
+
+  void sendFavs() {
+    if (phase != Phase.ready || favNames == null) return;
+    _send({'c': 'favs', 'n': favNames!()});
   }
 
   // ───── Acciones de la interfaz ─────
