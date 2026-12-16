@@ -7,6 +7,8 @@ import 'ble.dart';
 import 'main.dart';
 import 'model.dart';
 import 'updates.dart';
+import 'favorites.dart';
+import 'dart:io' show Platform;
 
 // ───────────── Buscando / conectando ─────────────
 class ConnectPage extends StatelessWidget {
@@ -276,6 +278,7 @@ class _SettingsPageState extends State<SettingsPage> {
       children: [
         const Text('Ajustes', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
         const UpdatesCard(),
+        const FavoritesCard(),
         _head('Patinete'),
         Card(
           child: Column(children: [
@@ -684,5 +687,57 @@ class UpdatesCard extends StatelessWidget {
         actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Vale'))],
       ),
     );
+  }
+}
+
+// ───────────── Contactos favoritos (se ven en la pantalla) ─────────────
+class FavoritesCard extends StatelessWidget {
+  const FavoritesCard({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final l = favorites.list;
+    void say(String? m) {
+      if (m != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _head('Contactos en la pantalla'),
+      Card(
+        child: Column(children: [
+          if (l.isEmpty)
+            const ListTile(title: Text('Sin favoritos', style: TextStyle(color: Colors.white54))),
+          for (var i = 0; i < l.length; i++)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.star, color: orange),
+              title: Text(l[i].name),
+              subtitle: Text(l[i].number, style: const TextStyle(color: Colors.white54)),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (i > 0)
+                  IconButton(icon: const Icon(Icons.arrow_upward), onPressed: () => favorites.move(i, i - 1)),
+                IconButton(icon: const Icon(Icons.delete_outline, color: red), onPressed: () => favorites.remove(i)),
+              ]),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+            child: Wrap(spacing: 10, runSpacing: 6, children: [
+              OutlinedButton.icon(
+                onPressed: l.length >= favMax ? null : () async => say(await favorites.pick()),
+                icon: const Icon(Icons.person_add),
+                label: const Text('Añadir'),
+              ),
+              if (Platform.isAndroid)
+                OutlinedButton.icon(
+                  onPressed: l.length >= favMax ? null : () async => say(await favorites.importStarred()),
+                  icon: const Icon(Icons.star_outline),
+                  label: const Text('Traer los de estrella'),
+                ),
+            ]),
+          ),
+        ]),
+      ),
+      _foot('Hasta $favMax. En la pantalla sale la página CONTACTS: toca un nombre y vuelve a tocarlo para llamar. '
+          'A la pantalla solo van los nombres; los números se quedan en el móvil.'),
+    ]);
   }
 }
