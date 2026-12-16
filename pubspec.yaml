@@ -44,6 +44,8 @@ dependencies:
   url_launcher: ^6.3.3
   package_info_plus: ^10.2.2
   flutter_contacts: ^2.6.4
+  image_picker: ^1.2.4
+  image: ^4.13.1
 
 dev_dependencies:
   flutter_test:

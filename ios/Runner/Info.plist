@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Para elegir la imagen que sale al encender la pantalla.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Para elegir los contactos favoritos que se ven en la pantalla del patinete.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
