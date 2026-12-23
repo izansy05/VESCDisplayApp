@@ -1,14 +1,14 @@
 {
   "wt32": {
-    "ver": "3.3",
+    "ver": "3.4",
     "file": "wt32.bin",
-    "size": 1887840,
-    "md5": "a3cccfb937bfd389b6e83b83f86b806b"
+    "size": 1888128,
+    "md5": "32c8fee44757aec0714f887a66e3c633"
   },
   "s032": {
-    "ver": "3.5",
+    "ver": "3.6",
     "file": "s032.bin",
-    "size": 1802992,
-    "md5": "9df5d172f88f050f16bded4a8b05a3c0"
+    "size": 1803296,
+    "md5": "75fb6c394057e228b03abcf03d7a1b57"
   }
 }
